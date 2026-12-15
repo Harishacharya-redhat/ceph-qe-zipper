@@ -115,4 +115,6 @@ What Storage Scale is, which editions exist, and how clients consume a cluster i
 
 See [MODULES.md](MODULES.md) for import rules. Scale commands are methods on `library/scale`. An unknown verb raises `UnsupportedScaleCommand` before any SSH call. Workflows pass an argv list and never a shell string.
 
-Further reading: [docs/getting-started.md](docs/getting-started.md), [docs/storage-scale.md](docs/storage-scale.md), [docs/high-level-architecture.md](docs/high-level-architecture.md), [docs/scale-install.md](docs/scale-install.md), [docs/inventory-and-teardown.md](docs/inventory-and-teardown.md), [docs/ces-protocols.md](docs/ces-protocols.md), [CONTRIBUTING.md](CONTRIBUTING.md).
+How the pieces connect (Mermaid flow diagrams): [docs/high-level-architecture.md](docs/high-level-architecture.md).
+
+Further reading: [docs/getting-started.md](docs/getting-started.md), [docs/storage-scale.md](docs/storage-scale.md), [docs/scale-install.md](docs/scale-install.md), [docs/inventory-and-teardown.md](docs/inventory-and-teardown.md), [docs/ces-protocols.md](docs/ces-protocols.md), [CONTRIBUTING.md](CONTRIBUTING.md).

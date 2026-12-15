@@ -4,7 +4,7 @@
 |------|----------|
 | [getting-started.md](getting-started.md) | Operator vs developer install; first deploy |
 | [storage-scale.md](storage-scale.md) | What Storage Scale is, editions, and how clients use it |
-| [high-level-architecture.md](high-level-architecture.md) | Context, spec, and command flow |
+| [high-level-architecture.md](high-level-architecture.md) | Layers, lifecycle, and deploy sequence (Mermaid) |
 | [scale-install.md](scale-install.md) | Toolkit verb order |
 | [inventory-and-teardown.md](inventory-and-teardown.md) | Tags and teardown levels |
 | [ces-protocols.md](ces-protocols.md) | NFS, SMB, and S3 |
