@@ -86,6 +86,16 @@ def test_unit_fix_adds_pidfile_drops_runtimedir(
     joined = "\n".join(runner.commands)
     assert "/^RuntimeDirectory=/d" in joined
     assert "PIDFile=/run/ganesha/ganesha.pid" in joined
+    # StateDirectory must be commented: CES symlinks it into the shared root
+    # and systemd fails with 238/STATE_DIRECTORY otherwise.
+    assert "s/^StateDirectory=nfs/ganesha/#StateDirectory=nfs/ganesha/" in joined
+
+
+def test_install_restores_ces_config(runner: StubRunner, ganesha: UpstreamGanesha) -> None:
+    ganesha.install_upstream_rpms()
+    joined = "\n".join(runner.commands)
+    assert "restored-CES-config" in joined
+    assert "ganesha.conf.rpmsave" in joined
 
 
 def test_pid_dir_uses_tmpfiles_d(runner: StubRunner, ganesha: UpstreamGanesha) -> None:

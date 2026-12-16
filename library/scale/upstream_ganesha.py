@@ -159,12 +159,23 @@ class UpstreamGanesha:
         return self._bash(script, action="evict IBM ganesha RPMs")
 
     def install_upstream_rpms(self) -> str:
-        """Install the built RPMs; selinux policy RPM lives in noarch/."""
+        """Install the built RPMs; selinux policy RPM lives in noarch/.
+
+        The upstream RPM ships a stock example ganesha.conf and moves any
+        existing one to ganesha.conf.rpmsave. CES's %include layout is the
+        working configuration, so restore it right after install.
+        """
         script = "\n".join(
             [
                 f"cd {self._work}/build",
                 "dnf install -y x86_64/nfs-ganesha-*.rpm x86_64/libntirpc-*.rpm noarch/*.rpm",
                 "test -x /usr/bin/ganesha.nfsd",
+                # RPM replaces a foreign ganesha.conf with the stock example;
+                # restore the CES %include configuration from the rpmsave.
+                "if [ -f /etc/ganesha/ganesha.conf.rpmsave ] && "
+                "head -1 /etc/ganesha/ganesha.conf | grep -q 'Config Example'; then "
+                "cp /etc/ganesha/ganesha.conf.rpmsave /etc/ganesha/ganesha.conf; "
+                "echo restored-CES-config; fi",
             ]
         )
         return self._bash(script, action="install upstream RPMs")
@@ -194,12 +205,19 @@ class UpstreamGanesha:
         Without PIDFile systemd cannot track the forked daemon; with
         RuntimeDirectory a failed start removes /run/ganesha and the next
         start dies on the pid file — a crash loop we hit on RDU3.
+
+        Also comment StateDirectory=nfs/ganesha: on CES nodes
+        /var/lib/nfs/ganesha is a symlink into the CES shared root
+        (/ibm/&lt;fs&gt;/ha/nfs/ganesha), and systemd fails with
+        238/STATE_DIRECTORY when it tries to set up that symlinked state
+        dir in the unit's mount namespace.
         """
         script = "\n".join(
             [
                 "UNIT=/usr/lib/systemd/system/nfs-ganesha.service",
                 "[ -f \"$UNIT\" ] || { echo 'unit missing' >&2; exit 1; }",
                 "sed -i '/^RuntimeDirectory=/d' \"$UNIT\"",
+                "sed -i 's/^StateDirectory=nfs\\/ganesha/#StateDirectory=nfs\\/ganesha/' \"$UNIT\"",
                 "grep -q '^PIDFile=' \"$UNIT\" || "
                 "sed -i '/^Type=forking/a PIDFile=/run/ganesha/ganesha.pid' \"$UNIT\"",
                 "systemctl daemon-reload",
