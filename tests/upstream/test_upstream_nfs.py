@@ -9,6 +9,7 @@ performs its IO pattern and verifies results.
 from __future__ import annotations
 
 import pytest
+import re
 
 from framework.fixtures.protocol_io import write_read_verify
 from helpers.ssh import CommandRunner
@@ -89,7 +90,14 @@ def test_parallel_io(
             ]
         ),
     ).strip()
-    assert "total=419430400" in out, f"parallel IO wrote {out!r} (expected 400 MiB)"
+    # 8 × 50 MiB = 419430400 data bytes; du -sb also counts the directory
+    # inode, so accept a small margin rather than exact equality.
+    match = re.search(r"total=(\d+)", out)
+    assert match, f"parallel IO produced no total: {out!r}"
+    total = int(match.group(1))
+    assert 419430400 <= total <= 419430400 + 65536, (
+        f"parallel IO wrote {total} bytes (expected ~419430400)"
+    )
 
 
 @pytest.mark.upstream
