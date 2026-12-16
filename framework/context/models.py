@@ -71,6 +71,16 @@ class ClientSpec:
 
 
 @dataclass
+class GaneshaUpstreamSpec:
+    """Source-build swap of the CES NFS server (services.ganesha.upstream)."""
+
+    enabled: bool = False
+    repo: str = "https://github.com/nfs-ganesha/nfs-ganesha.git"
+    branch: str = "refs/heads/next"
+    skip_cfg_mig: bool = True
+
+
+@dataclass
 class ClusterSpec:
     cluster_id: str
     nodes: tuple[NodeSpec, ...]
@@ -84,6 +94,7 @@ class ClusterSpec:
     cluster_name_suffix: str = "_cluster"
     platform: str = "scale"
     infra: str = "ibm_cloud"
+    ganesha: GaneshaUpstreamSpec = field(default_factory=GaneshaUpstreamSpec)
     resolved: dict[str, object] = field(default_factory=dict)
 
     def admin_node(self) -> NodeSpec:

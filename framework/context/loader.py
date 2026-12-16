@@ -16,6 +16,7 @@ from framework.context.models import (
     ClusterSpec,
     EnvContext,
     FilesystemSpec,
+    GaneshaUpstreamSpec,
     NodeSpec,
     VolumeSpec,
 )
@@ -212,6 +213,16 @@ def _cluster(
         address_count=address_count,
         profile=ces_profile_name,
     )
+    ganesha_raw = _mapping(services.get("ganesha") or {}, f"{cluster_id}.services.ganesha")
+    upstream_raw = ganesha_raw.get("upstream") or {}
+    if not isinstance(upstream_raw, dict):
+        upstream_raw = {}
+    ganesha = GaneshaUpstreamSpec(
+        enabled=bool(upstream_raw.get("enabled", False)),
+        repo=str(upstream_raw.get("repo") or "https://github.com/nfs-ganesha/nfs-ganesha.git"),
+        branch=str(upstream_raw.get("branch") or "refs/heads/next"),
+        skip_cfg_mig=bool(upstream_raw.get("skip_cfg_mig", True)),
+    )
     ocp_auth = ocpvirt_auth(secrets) if infra == "ocpvirt" else {}
     ssh_private = _ssh_private_key(secrets)
     if infra == "ocpvirt" and ocp_auth.get("private_key_path") and not ssh_private:
@@ -229,6 +240,7 @@ def _cluster(
         cluster_name_suffix=str(scale["cluster_name_suffix"]),
         platform=str(raw.get("platform") or "scale"),
         infra=infra,
+        ganesha=ganesha,
         resolved={
             "ibm_cloud": ibm,
             "ocpvirt": ocpvirt,

@@ -1,0 +1,66 @@
+# Storage Scale on OpenShift Virtualization (KubeVirt) with UPSTREAM NFS-Ganesha.
+# Same topology as scale-ocpvirt-ces.yaml plus services.ganesha.upstream — deploy
+# swaps IBM ganesha for a source build of nfs-ganesha (next) and runs tests/upstream/.
+# Run from the OCP jump host (API + Multus guest reachability).
+#
+# ceph-zypper deploy \
+#   --context deployments/infra/scale/scale-ocpvirt-ces.yaml \
+#   --env-name my-ocp-scale \
+#   --installer-export /path/to/Storage_Scale_*-Linux-install \
+#   --ssh-public-key ~/.ssh/id_ed25519.pub
+context:
+  clusters:
+    scale-1:
+      platform: scale
+      infra: ocpvirt
+      infra_profile: rdu3_ceph_core
+      os_profile: rhel9-ocpvirt
+      scale_profile: scale-6.0-toolkit
+      nodes:
+        # instance_profile = VirtualMachineClusterInstancetype (default o1.large from profile)
+        - id: n1
+          instance_profile: o1.large
+          roles: [quorum, manager, nsd, protocol]
+          failure_group: 1
+          data_volumes: { count: 3, capacity_gb: 100 }
+        - id: n2
+          instance_profile: o1.large
+          roles: [quorum, manager, nsd, protocol]
+          failure_group: 2
+          data_volumes: { count: 3, capacity_gb: 100 }
+        - id: n3
+          instance_profile: o1.large
+          roles: [quorum, manager, nsd, protocol]
+          failure_group: 3
+          data_volumes: { count: 3, capacity_gb: 100 }
+        - id: n4
+          instance_profile: o1.large
+          roles: [quorum, gui, admin]
+      filesystem:
+        name: scale_volume
+        mount: /ibm/scale_volume
+        nsd_access: local
+        data_replicas: 2
+        metadata_replicas: 2
+      services:
+        ces:
+          profile: ces-default
+          protocols: [nfs, smb]
+          address_count: 3
+        ganesha:
+          upstream:
+            enabled: true
+            branch: refs/heads/next
+            repo: https://github.com/nfs-ganesha/nfs-ganesha.git
+  clients:
+    client-1:
+      infra: ocpvirt
+      count: 1
+      os_profile: rhel9-ocpvirt
+      access: protocol
+      protocols: [nfs, smb]
+    gpfs-client-1:
+      infra: ocpvirt
+      count: 1
+      os_profile: rhel9-ocpvirt
+      access: gpfs

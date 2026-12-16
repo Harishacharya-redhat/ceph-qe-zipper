@@ -85,6 +85,26 @@ def write_run_manifest(
         raise ContextError(f"failed to write run manifest {path}: {exc}") from exc
 
 
+def patch_run_manifest(path: Path, section: str, data: dict[str, Any]) -> None:
+    """Merge ``data`` under ``section`` in an existing run.yaml (deploy-time).
+
+    Used by post-toolkit workflows (e.g. upstream ganesha swap) to record
+    step results without re-writing the whole manifest.
+    """
+    manifest = load_run_manifest(path)
+    if not manifest:
+        raise ContextError(f"cannot patch empty/missing run manifest: {path}")
+    existing = manifest.get(section)
+    if isinstance(existing, dict):
+        existing.update(data)
+    else:
+        manifest[section] = dict(data)
+    try:
+        path.write_text(yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8")
+    except OSError as exc:
+        raise ContextError(f"failed to patch run manifest {path}: {exc}") from exc
+
+
 def load_run_manifest(path: Path) -> dict[str, Any]:
     if not path.is_file():
         return {}

@@ -21,8 +21,10 @@ from workflows.infra.ibm_cloud.provision import apply_endpoints, provision_clust
 from workflows.infra.ibm_cloud.teardown import teardown_infra
 from workflows.scale.bootstrap import prepare_nodes, stage_installer
 from workflows.scale.gpfs_client import join_gpfs_clients
+from library.scale.upstream_ganesha import UpstreamGanesha
 from workflows.scale.hosts import ces_host_lines, ensure_host_lines
 from workflows.scale.toolkit import execute_toolkit
+from workflows.scale.upstream_ganesha import swap_upstream_ganesha
 
 logger = logging.getLogger(__name__)
 
@@ -93,6 +95,7 @@ def deploy_environment(
     stage_installer(spec, ssh)
     execute_toolkit(spec, ssh)
     join_gpfs_clients(spec, provisioned, ssh)
+    swap_upstream_ganesha(spec, ssh, dry_run=dry_run)
 
     root = env_work_root(work_dir, env.env_name)
     manifest = root / "run.yaml"
@@ -106,6 +109,20 @@ def deploy_environment(
         filesystem_mount=spec.filesystem.mount,
         s3=s3_meta if isinstance(s3_meta, dict) else None,
     )
+    if spec.ganesha.enabled:
+        from framework.context.run_manifest import patch_run_manifest
+
+        versions: dict[str, str] = {}
+        if dry_run:
+            versions = {node.name: "V<upstream>" for node in spec.protocol_nodes()}
+        else:
+            for node in spec.protocol_nodes():
+                if node.private_ip:
+                    g = UpstreamGanesha(ssh, node.private_ip)
+                    versions[node.name] = g.version()
+        swap_result: dict = {"enabled": True, "versions": versions}
+        patch_run_manifest(manifest, "upstream_ganesha", swap_result)
+        logger.info("Recorded upstream ganesha in run manifest: %s", swap_result)
     logger.info("Wrote run manifest %s", manifest)
     return manifest
 
