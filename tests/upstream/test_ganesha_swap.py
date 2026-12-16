@@ -55,17 +55,22 @@ def test_upstream_not_ibm_build(ganesha_admin_ip: str, ssh_runner: CommandRunner
 @pytest.mark.scale
 @pytest.mark.nfs
 def test_nfs_port_serving(ganesha_admin_ip: str, ssh_runner: CommandRunner) -> None:
-    """Port 2049 is listening and the systemd unit is active."""
-    active = ssh_runner.run(
-        ganesha_admin_ip,
-        ["systemctl", "is-active", "nfs-ganesha"],
-    ).strip()
-    assert active == "active", f"nfs-ganesha unit is {active}"
+    """Port 2049 is listening and a ganesha process serves it.
+
+    Checks the socket and process rather than ``systemctl is-active``: the
+    upstream daemon may be started by the swap workflow outside systemd when
+    CES management is disabled (the toolkit refuses upstream RPMs).
+    """
     listening = ssh_runner.run(
         ganesha_admin_ip,
         ["bash", "-lc", "ss -tln | grep ':2049 ' | wc -l"],
     ).strip()
     assert listening != "0", "nothing listening on 2049"
+    proc = ssh_runner.run(
+        ganesha_admin_ip,
+        ["bash", "-lc", "ps -C ganesha.nfsd --no-headers | wc -l"],
+    ).strip()
+    assert proc != "0", "no ganesha.nfsd process running"
 
 
 @pytest.mark.upstream
