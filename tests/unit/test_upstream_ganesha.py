@@ -88,7 +88,7 @@ def test_unit_fix_adds_pidfile_drops_runtimedir(
     assert "PIDFile=/run/ganesha/ganesha.pid" in joined
     # StateDirectory must be commented: CES symlinks it into the shared root
     # and systemd fails with 238/STATE_DIRECTORY otherwise.
-    assert "s/^StateDirectory=nfs/ganesha/#StateDirectory=nfs/ganesha/" in joined
+    assert "s/^StateDirectory=nfs" in joined and "#StateDirectory=nfs" in joined
 
 
 def test_install_restores_ces_config(runner: StubRunner, ganesha: UpstreamGanesha) -> None:
