@@ -109,6 +109,75 @@ services:
 
 ---
 
+## ▶️ How to Run It
+
+### One-time setup (jump VM)
+
+```bash
+# 1. Clone the branch and install
+git clone -b upstream-ganesha https://github.com/Harishacharya-redhat/ceph-qe-zipper.git
+cd ceph-qe-zipper
+python3 -m venv .venv
+.venv/bin/pip install --upgrade pip "setuptools<71" wheel
+.venv/bin/pip install -e . pytest
+
+# 2. Provide configs/credentials.yaml:
+#    ocpvirt: {token, certificate_authority_data}   # from the osp-cred file
+#    ssh_private_key: ~/.ssh/scaleci_ed25519
+
+# 3. Sanity check (no cluster needed)
+.venv/bin/python -m pytest tests/unit -q        # expect: 175 passed
+```
+
+### The full lifecycle — three commands
+
+```bash
+# ① DEPLOY — provision 6 VMs, install Scale, build + swap upstream Ganesha
+.venv/bin/python -m cli.main deploy \
+  --context deployments/infra/scale/scale-ocpvirt-ces-upstream.yaml \
+  --env-name my-run \
+  --installer-export /path/to/Storage_Scale_6.0.1-install
+
+# (optional) plan first without touching the cloud:
+#   ... deploy ... --dry-run
+
+# ② TEST — run the 9 live tests against the running cluster
+.venv/bin/python -m cli.main run-tests \
+  --context deployments/infra/scale/scale-ocpvirt-ces-upstream.yaml \
+  --env-name my-run \
+  --suite tests/upstream -m "upstream"
+
+# ③ TEARDOWN — delete everything created for this env
+.venv/bin/python -m cli.main teardown \
+  --context deployments/infra/scale/scale-ocpvirt-ces-upstream.yaml \
+  --env-name my-run --level all
+```
+
+### What each stage does
+
+| Stage | What happens | Duration | Expected result |
+|-------|-------------|----------|------------------|
+| `deploy` | Provision VMs → install Storage Scale → build upstream nfs-ganesha from source → swap it in on all protocol nodes → write the run manifest | ~45–60 min | `Deploy finished ... rc=0` |
+| `run-tests` | pytest reads `run.yaml`; the `upstream_ganesha` section activates the `@pytest.mark.upstream` suites (auto-skip when absent) — 4 swap-verification tests, then 5 NFS workload tests | ~11 min | `9 passed` |
+| `teardown` | Deletes every resource whose name starts with the env-name — clean lab, no leftovers | ~2 min | `Teardown complete` |
+
+**The whole flow in one sentence:** one command builds a fresh Storage Scale
+cluster with tomorrow's NFS-Ganesha swapped in; one command runs nine tests
+against it; one command cleans up.
+
+### Operational notes
+
+- Fresh RHEL cloud images ship without dnf repos — the deploy expects
+  entitlement certificates/repo files on the nodes (push them during
+  bootstrap or pre-stage them).
+- In shared lab namespaces, verify the `ces_ip_start` range is not already
+  in use by another team's VMs before deploying.
+- With CES management disabled after the swap, CES VIPs are assigned
+  manually (`mmces` cannot manage upstream-swapped nodes) — tracked as a
+  follow-up in the commit message.
+
+---
+
 ## 🔧 The 10 Integration Issues We Found and Fixed
 
 | # | Issue | Root cause | Fix |
