@@ -128,7 +128,7 @@ class UpstreamGanesha:
             [
                 f"cd {self._work}/build",
                 "make dist",
-                "rpmbuild -ta --define '_rpmdir $PWD' *.tar.gz",
+                "rpmbuild -ta --define \"_rpmdir $(pwd)\" *.tar.gz",
                 "ls x86_64/*.rpm noarch/*.rpm >/dev/null",
             ]
         )
