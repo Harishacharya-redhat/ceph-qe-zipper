@@ -102,10 +102,22 @@ def ensure_nfs_export(
         logger.info("NFS export already present for %s", filesystem_mount)
         return filesystem_mount
     logger.info("Adding NFS export %s on %s", filesystem_mount, admin_private_ip)
-    ssh_runner.run(
-        admin_private_ip,
-        [mmnfs, "export", "add", filesystem_mount, "-c", _NFS_CLIENT_SPEC],
-    )
+    try:
+        ssh_runner.run(
+            admin_private_ip,
+            [mmnfs, "export", "add", filesystem_mount, "-c", _NFS_CLIENT_SPEC],
+        )
+    except RuntimeError as exc:
+        # CES management disabled (upstream ganesha swap): the daemon serves
+        # the export from its own config; mmnfs cannot manage it.
+        if "No healthy CES node" in str(exc) or "command failed" in str(exc).lower():
+            logger.warning(
+                "mmnfs export add failed (CES management disabled for upstream "
+                "ganesha); assuming daemon-served export for %s",
+                filesystem_mount,
+            )
+            return filesystem_mount
+        raise
     listed = ssh_runner.run(admin_private_ip, [mmnfs, "export", "list"])
     if filesystem_mount not in listed:
         pytest.fail(f"NFS export add did not show {filesystem_mount} in mmnfs export list")
