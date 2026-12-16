@@ -136,12 +136,18 @@ class UpstreamGanesha:
 
     # ------------------------------------------------------------------ swap
     def stop_ces_nfs(self) -> str:
-        """Stop CES-managed NFS so port 2049 and the D-Bus name are free."""
+        """Stop CES-managed NFS so port 2049 and the D-Bus name are free.
+
+        The pkill pattern is bracketed so it never matches this script's own
+        command line (the classic pkill -f footgun: an unbracketed pattern
+        matches the bash -lc wrapper carrying the same string, killing the
+        session and surfacing as SSH exit -1).
+        """
         script = "\n".join(
             [
                 "(command -v mmces >/dev/null && mmces service disable nfs --force) || true",
                 "systemctl stop nfs-ganesha 2>/dev/null || true",
-                "pkill -9 -f ganesha.nfsd 2>/dev/null || true",
+                "pkill -9 -f 'ganesha[.]nfsd' 2>/dev/null || true",
                 "sleep 2",
             ]
         )
