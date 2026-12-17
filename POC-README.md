@@ -115,7 +115,7 @@ services:
 
 ```bash
 # 1. Clone the branch and install
-git clone -b upstream-ganesha https://github.com/Harishacharya-redhat/ceph-qe-zipper.git
+git clone -b upstream-ganesha <your-fork-url>/ceph-qe-zipper.git
 cd ceph-qe-zipper
 python3 -m venv .venv
 .venv/bin/pip install --upgrade pip "setuptools<71" wheel
@@ -245,10 +245,10 @@ ganesha-upstream-poc
 
 ## 🙏 Credits & Timeline
 
-**Project:** Upstream NFS-Ganesha validation for IBM Storage Scale — proof of concept
+**What:** Upstream NFS-Ganesha validation for IBM Storage Scale — proof of concept
 **When:** December 2026
 **Where:** IBM RDU3 lab (OpenShift Virtualization), 6 VMs, Storage Scale 6.0.1
-**Who:** Harish Achar (NFS & CephFS QE) — building on Arun Ravindranath's downstream CI work and the ceph-qe-zipper framework by Pragadeeswaran Sathyanarayanan.
+**Team:** NFS & CephFS QE — building on prior downstream CI work and the ceph-qe-zipper framework.
 
 **Result:** ✅ Complete — 9/9 live tests passing, 10 integration issues fixed, all work documented on the branch.
 
